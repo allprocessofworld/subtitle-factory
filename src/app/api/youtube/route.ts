@@ -100,6 +100,8 @@ async function youtubeApiError(response: Response): Promise<HttpError> {
     rateLimitExceeded: 'YouTube API 요청이 너무 많습니다. 잠시 후 다시 시도해주세요.',
     API_KEY_INVALID: 'YOUTUBE_API_KEY 값이 올바르지 않습니다. Vercel 환경변수의 키를 확인해주세요.',
     keyInvalid: 'YOUTUBE_API_KEY 값이 올바르지 않습니다. Vercel 환경변수의 키를 확인해주세요.',
+    ACCESS_DENIED:
+      'Google이 이 API 키를 YouTube용으로 인정하지 않았습니다. Google Cloud Console에서 YouTube Data API v3가 "사용" 상태인 프로젝트에 새 API 키를 만들고(서비스 계정 연결 체크 해제, 애플리케이션 제한사항 "없음"), Vercel 환경변수 YOUTUBE_API_KEY에 넣은 뒤 다시 배포(Redeploy)해주세요.',
   };
 
   const guide =
@@ -108,7 +110,10 @@ async function youtubeApiError(response: Response): Promise<HttpError> {
     (/has not been used|is disabled/i.test(message) ? guides.SERVICE_DISABLED : '') ||
     (/quota/i.test(message) ? guides.quotaExceeded : '');
 
-  const detail = guide || message || '알 수 없는 오류';
+  const detail =
+    guide ||
+    (reason === 'forbidden' ? guides.ACCESS_DENIED : '') ||
+    'Google이 요청을 거부했습니다. Google Cloud Console에서 YouTube Data API v3 사용 설정과 API 키 제한을 확인해주세요.';
   const code = reason ? `${status}, ${reason}` : String(status);
   // 키 설정·할당량 문제는 재시도해도 풀리지 않으므로, 브라우저가 자동 재시도하는 502/503/504 대신 500으로 돌려준다
   return new HttpError(500, `YouTube API 오류 (${code}) — ${detail}`);
